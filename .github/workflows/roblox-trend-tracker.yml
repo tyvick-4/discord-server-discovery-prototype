@@ -23,6 +23,9 @@ jobs:
           python-version: "3.12"
       - name: Collect snapshot
         run: python3 tracker/collect.py
+        env:
+          # Optional: add a repository secret named YOUTUBE_API_KEY to enable YouTube search and stats
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: Build dashboard
         run: python3 tracker/build.py
       - name: Commit data

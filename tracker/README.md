@@ -8,6 +8,7 @@ Tracks what's rising on Roblox and how much of that interest lands in Discord, w
 | Live players, visits, favorites, last update time | `games.roblox.com/v1/games` | none |
 | Creator uploads (title, description, views) | YouTube channel RSS | none |
 | Discord server members and online counts | `discord.com/api/v10/invites/{code}?with_counts=true` | none |
+| Optional: uploads about each top game from any channel (48h), video likes/comments, creator subscribers | YouTube Data API v3 (`www.googleapis.com`) | free API key in `YOUTUBE_API_KEY` |
 
 ## Run it
 
@@ -28,6 +29,23 @@ Edit `tracker/config.json`:
 - **ignoreTerms**: game names too generic to match on (e.g. "the phone").
 
 Mark an invite `"official": true` only after confirming it from the game's Roblox page; Roblox's social-links API needs a login, so this isn't automatic.
+
+## YouTube Data API (optional)
+
+Set `YOUTUBE_API_KEY` (a free key from Google Cloud with YouTube Data API v3 enabled) and the collector also:
+
+- searches YouTube once a day for the top 15 Top Playing games plus the watchlist, counting uploads from any channel in the last 48 hours (about 1,700 of the 10,000 free daily quota units)
+- records likes, comments and views for tracked creators' videos, and creator subscriber counts
+- suggests channels worth tracking: ones that uploaded about several top games
+
+The key is sent in the `X-Goog-Api-Key` header, never in a URL. In GitHub, add it as a repository secret named `YOUTUBE_API_KEY`; the workflow passes it through. Without it, everything else still runs.
+
+## Dashboard sections
+
+- **Leaderboard**: ranks, live players, changes, last update, YouTube uploads (48h), Discord members
+- **Influence** for the selected game: an orbit view (Discord servers and creators, then games sharing a format word, then games two steps away), launch order for each format family with a one-line story, and a timeline of updates, expected events and creator videos
+- **Game detail**: player history with update markers, Discord members over time and per server, matched videos
+- **Creator radar**: recent videos from tracked creators, and suggested channels when the YouTube API is on
 
 ## Schedule
 

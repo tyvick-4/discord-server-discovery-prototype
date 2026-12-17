@@ -26,6 +26,11 @@
       "discord": []
     }
   ],
+  "_events_readme": "Dated events the tracker can't see by itself, shown on the influence timeline. expected: true for announced, not yet shipped.",
+  "events": [
+    {"universeId": 10563114921, "date": "2026-12-12T15:00:00Z", "label": "Update 17 \"Wrath of Krampus\": Christmas World, Gingerbread Dragon pet", "source": "stealegg.com/en/updates/wrath-of-krampus"},
+    {"universeId": 10563114921, "date": "2026-12-19T15:00:00Z", "label": "Update 17 Part 2: Krampus Castle", "expected": true, "source": "stealegg.com/en/updates/wrath-of-krampus"}
+  ],
   "creators": [
     {"name": "KreekCraft", "channelId": "UCxsk7hqE_CwZWGEJEkGanbA"},
     {"name": "Flamingo", "channelId": "UCm-X6o81nRsXQTmqpyArkBQ"},

@@ -98,6 +98,15 @@
   "name": "Throw Food For Animals",
   "rootPlaceId": 120219252362013
  },
+ "10767012496": {
+  "created": "2026-09-19T05:05:58.49Z",
+  "creator": "Turbo Soccer",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Sports & Racing",
+  "name": "Turbo Soccer \u26bd [Season 1]",
+  "rootPlaceId": 101880234193261
+ },
  "10768372261": {
   "created": "2026-09-27T20:19:28.75Z",
   "creator": "Blackbox Express",
@@ -161,6 +170,15 @@
   "name": "Roll for Cars [\ud83c\udfce\ufe0f]",
   "rootPlaceId": 88061837741961
  },
+ "10770604649": {
+  "created": "2026-10-13T00:35:20.674Z",
+  "creator": "Deform Dynamics",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Simulation",
+  "name": "BloxNG [CRASH PHYSICS] \ud83d\udca5",
+  "rootPlaceId": 83784149502814
+ },
  "10770609420": {
   "created": "2026-10-13T01:30:49.218Z",
   "creator": "Lo Studio's",
@@ -212,8 +230,17 @@
   "creatorType": "Group",
   "firstSeen": "2026-12-17T14:47:56Z",
   "genre": "Simulation",
-  "name": "[DAY 16 \ud83c\udf81] Simple Drift",
+  "name": "[DAY 17 \ud83c\udf81] Simple Drift",
   "rootPlaceId": 72708474319092
+ },
+ "10771959469": {
+  "created": "2026-10-19T18:37:19.488Z",
+  "creator": "Sushi Deluxe Studios",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "RPG",
+  "name": "CALAMITY [EARLY ACCESS] ",
+  "rootPlaceId": 113191753203169
  },
  "10772066587": {
   "created": "2026-10-20T11:51:20.267Z",
@@ -232,6 +259,15 @@
   "genre": "Simulation",
   "name": "Evolve A Pet",
   "rootPlaceId": 87702110422798
+ },
+ "10772419911": {
+  "created": "2026-10-22T15:21:30.204Z",
+  "creator": "Kitten Evolution",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Simulation",
+  "name": "[W4\ud83c\udf0d] +1 Cat Evolution",
+  "rootPlaceId": 83855269216949
  },
  "10772471673": {
   "created": "2026-10-22T22:26:09.506Z",
@@ -521,6 +557,15 @@
   "name": "Chess Battle",
   "rootPlaceId": 99228700827400
  },
+ "10775666172": {
+  "created": "2026-11-10T11:54:37.195Z",
+  "creator": "ErEr Games",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Simulation",
+  "name": "Pull a Potato \ud83e\udd54",
+  "rootPlaceId": 82057374485703
+ },
  "10775691788": {
   "created": "2026-11-10T15:36:54.705Z",
   "creator": "Port Studioz",
@@ -544,7 +589,7 @@
   "creator": "USHER OF A NEW ERA STUDIOS",
   "creatorType": "Group",
   "firstSeen": "2026-12-17T14:47:56Z",
-  "genre": "Action",
+  "genre": "Party & Casual",
   "name": "portal tag",
   "rootPlaceId": 106379752368282
  },
@@ -734,7 +779,7 @@
   "creatorType": "Group",
   "firstSeen": "2026-12-17T14:47:56Z",
   "genre": "Simulation",
-  "name": "Build an Army!",
+  "name": "[\u2744\ufe0f] Build an Army!",
   "rootPlaceId": 85665362410523
  },
  "10777397124": {
@@ -745,6 +790,15 @@
   "genre": "Simulation",
   "name": "[UPD] Dig the Desert!",
   "rootPlaceId": 97355502968762
+ },
+ "10777464027": {
+  "created": "2026-11-18T04:10:20.372Z",
+  "creator": "Infinite Void Interactive",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Action",
+  "name": "[\ud83d\udc4fTODO & NOBARA\ud83d\udd28] Jujutsu Ragdoll Sandbox",
+  "rootPlaceId": 86120014865160
  },
  "10777472158": {
   "created": "2026-11-18T05:29:07.003Z",
@@ -935,6 +989,15 @@
   "name": "PlaneNG [Crash Physics\ud83c\udf84] ",
   "rootPlaceId": 137950688280108
  },
+ "10778275078": {
+  "created": "2026-11-21T18:11:47.316Z",
+  "creator": "Arifido",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Simulation",
+  "name": "Tukang Parkir Simulator",
+  "rootPlaceId": 106431382581460
+ },
  "10778288483": {
   "created": "2026-11-21T19:20:52.506Z",
   "creator": "QuickFunGames",
@@ -982,7 +1045,7 @@
  },
  "10778556389": {
   "created": "2026-11-22T21:35:30.306Z",
-  "creator": "Rocket Toast",
+  "creator": "Sleepy Oven",
   "creatorType": "Group",
   "firstSeen": "2026-12-17T14:47:56Z",
   "genre": "Simulation",
@@ -997,6 +1060,15 @@
   "genre": "Puzzle",
   "name": "Think Fast! Word Duel",
   "rootPlaceId": 73228667647696
+ },
+ "10778675848": {
+  "created": "2026-11-23T15:01:53.213Z",
+  "creator": "TRAINWRECK COWBOYS",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Survival",
+  "name": "\ud83d\ude82 The Last Train [Anomaly]",
+  "rootPlaceId": 135410206508285
  },
  "10778709503": {
   "created": "2026-11-23T18:48:52.017Z",
@@ -1024,6 +1096,15 @@
   "genre": "Action",
   "name": "Hyper Goal",
   "rootPlaceId": 134033829554817
+ },
+ "10778874641": {
+  "created": "2026-11-24T18:37:42.474Z",
+  "creator": "BECOME #1",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Simulation",
+  "name": "[\ud83c\udf84] Climb The Leaderboard",
+  "rootPlaceId": 76208781432953
  },
  "10778875696": {
   "created": "2026-11-24T18:45:13.995Z",
@@ -1211,7 +1292,7 @@
   "creatorType": "Group",
   "firstSeen": "2026-12-17T14:47:56Z",
   "genre": "Sports & Racing",
-  "name": "[UPD] Realistic Athletics",
+  "name": "Realistic Athletics",
   "rootPlaceId": 127100844198974
  },
  "10780095983": {
@@ -1222,6 +1303,15 @@
   "genre": "Survival",
   "name": "Horror One Block [GUNS]",
   "rootPlaceId": 83267598392288
+ },
+ "10780225486": {
+  "created": "2026-12-01T16:36:29.794Z",
+  "creator": "Xenware Studios",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Survival",
+  "name": "The Purge",
+  "rootPlaceId": 104699343486922
  },
  "10780237328": {
   "created": "2026-12-01T17:50:04.892Z",
@@ -1285,6 +1375,15 @@
   "genre": "Adventure",
   "name": "Make a Story! [Puzzle]",
   "rootPlaceId": 92738402078843
+ },
+ "10780884495": {
+  "created": "2026-12-03T23:16:23.97Z",
+  "creator": "One More Shift",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Obby & Platformer",
+  "name": "Monke Duo \ud83d\udc12(1-2 Player Obby)",
+  "rootPlaceId": 140191011329149
  },
  "10781024156": {
   "created": "2026-12-04T08:56:55.755Z",
@@ -1358,6 +1457,15 @@
   "name": "Eat An Egg",
   "rootPlaceId": 121208663904291
  },
+ "10787667405": {
+  "created": "2026-12-14T21:07:46.163Z",
+  "creator": "Roblox Presents",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Entertainment",
+  "name": "Giftsplosion",
+  "rootPlaceId": 132335197074703
+ },
  "1202096104": {
   "created": "2019-06-23T03:39:38.623Z",
   "creator": "Driving Empire by Voldex",
@@ -1430,6 +1538,24 @@
   "name": "Catalog Avatar Creator",
   "rootPlaceId": 7041939546
  },
+ "2936053166": {
+  "created": "2021-09-24T23:38:34.723Z",
+  "creator": "redifi",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Party & Casual",
+  "name": "[\u2744\ufe0f] Squid Game X",
+  "rootPlaceId": 7554888362
+ },
+ "2992873140": {
+  "created": "2021-10-11T16:28:50.847Z",
+  "creator": "Emergency Hamburg",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Roleplay & Avatar Sim",
+  "name": "Emergency Hamburg",
+  "rootPlaceId": 7711635737
+ },
  "3183403065": {
   "created": "2021-12-21T03:03:44.073Z",
   "creator": "Gomu",
@@ -1493,6 +1619,15 @@
   "name": "[\ud83c\udf84SOON] Evade",
   "rootPlaceId": 9872472334
  },
+ "372226183": {
+  "created": "2017-07-01T07:01:19.197Z",
+  "creator": "A.W. Apps",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Survival",
+  "name": "Flee the Facility",
+  "rootPlaceId": 893973440
+ },
  "3808081382": {
   "created": "2022-08-02T09:26:24.09Z",
   "creator": "Yielding Arts",
@@ -1508,7 +1643,7 @@
   "creatorType": "Group",
   "firstSeen": "2026-12-17T14:47:56Z",
   "genre": "Roleplay & Avatar Sim",
-  "name": "[DAY 16 \ud83c\udf81] Adopt Me!",
+  "name": "[DAY 17 \ud83c\udf81] Adopt Me!",
   "rootPlaceId": 920587237
  },
  "4049246711": {
@@ -1564,6 +1699,15 @@
   "genre": "Roleplay & Avatar Sim",
   "name": "LifeTogether \ud83c\udfe0 RP",
   "rootPlaceId": 13967668166
+ },
+ "4949420752": {
+  "created": "2023-08-04T18:34:38.06Z",
+  "creator": "The Builder's Legion",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Sports & Racing",
+  "name": "Realistic Street Soccer",
+  "rootPlaceId": 14315258385
  },
  "5203828273": {
   "created": "2023-10-18T09:11:36.563Z",
@@ -1709,6 +1853,15 @@
   "name": "Tower of Hell",
   "rootPlaceId": 1962086868
  },
+ "7219654364": {
+  "created": "2025-02-09T12:47:47.52Z",
+  "creator": "MVS Duels Community",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Action",
+  "name": "\u2744\ufe0f[DUELS] Murderers VS Sheriffs",
+  "rootPlaceId": 135856908115931
+ },
  "7274244096": {
   "created": "2025-02-21T12:06:57.907Z",
   "creator": "Toilet World Roleplay Community",
@@ -1744,6 +1897,15 @@
   "genre": "Simulation",
   "name": "[\ud83c\udf85] Grow a Garden \ud83c\udf36\ufe0f",
   "rootPlaceId": 126884695634066
+ },
+ "7529591378": {
+  "created": "2025-04-12T21:12:12.84Z",
+  "creator": "Practical's Games",
+  "creatorType": "Group",
+  "firstSeen": "2026-12-17T19:24:25Z",
+  "genre": "Sports & Racing",
+  "name": "[ALPHA] Practical Basketball",
+  "rootPlaceId": 80681221431821
  },
  "7554119808": {
   "created": "2025-04-17T15:46:01.82Z",
@@ -1832,7 +1994,7 @@
   "creatorType": "Group",
   "firstSeen": "2026-12-17T14:47:56Z",
   "genre": "Simulation",
-  "name": "+1 Speed Keyboard Escape | Candy & Chocolate",
+  "name": "[\ud83c\udf81] +1 Speed Keyboard Escape | Candy & Chocolate",
   "rootPlaceId": 95082159892680
  },
  "9682557099": {

@@ -40,11 +40,21 @@ HOW IT WORKS
      GET https://www.youtube.com/feeds/videos.xml?channel_id=UC...
      Videos are matched to games by cleaned game names, configured aliases/topics,
      and roblox.com/games/{placeId} links in descriptions.
+  5. Optional, when YOUTUBE_API_KEY is set (YouTube Data API v3, key sent in the
+     X-Goog-Api-Key header): once a day, search.list per top game for uploads from any
+     channel in the last 48h (100 quota units each, about 1,700/day of 10,000), plus
+     videos.list / channels.list stats. Writes data/youtube_search.jsonl, creators.json.
   It appends one line to tracker/data/snapshots/YYYY-MM.jsonl and updates
   tracker/data/games.json and tracker/data/videos.json.
 - tracker/build.py reads all snapshots and writes tracker/dashboard/data.js
   (window.TRACKER_DATA) plus tracker/dist/roblox-trends.html (single file, git-ignored).
-- tracker/dashboard/index.html is a static, dependency-free dashboard.
+- tracker/dashboard/index.html is a static, dependency-free dashboard: leaderboard,
+  an Influence section (orbit view, launch order per format family, events timeline),
+  game detail charts, and a creator radar with suggested channels.
+- Format families: games whose cleaned names share a word (build.py, FAMILY_STOP lists
+  words too generic to count). They are a resemblance, never proof of influence; label
+  them "inferred" anywhere you show them. Observed links are tracked Discord invites,
+  creator videos and YouTube search results.
 - .github/workflows/roblox-trend-tracker.yml runs collect + build every 6 hours on
   the default branch and commits the data.
 
@@ -120,6 +130,10 @@ GitHub runs scheduled workflows only from the default branch (`main`). Trigger a
 - `games[id]` is `[playing, visits, favorites, updated]`. A change in `updated` between snapshots means the game published a new version.
 - `discord[code]` is `[members, online, guildId, guildName]`, or `null` when the invite failed (expired or invalid, which is a signal in itself).
 
+### `data/youtube_search.jsonl` (only with a YouTube key)
+
+One line per daily search: `{ts, games: {"<universeId>": {q, count, estimate, videos: [[videoId, channelId, channelTitle, title, publishedAt, views]...]}}}`. `count` is capped at 50 per game (one page). `data/youtube_state.json` holds the last search time; `data/creators.json` holds subscriber, view and video counts per tracked creator.
+
 ### `data/games.json`
 
 `{ "<universeId>": { name, rootPlaceId, creator, creatorType, created, genre, firstSeen } }`. `firstSeen` is when the tracker first saw the game in any list, which is how new entrants are flagged.
@@ -130,7 +144,7 @@ Array, newest first: `{ id, creator, title, published, views, desc, games: [univ
 
 ### `dashboard/data.js` (built)
 
-`window.TRACKER_DATA = { generated, trackingSince, snapshotCount, has24h, has7d, sorts, creators, games: [...], videos: [...] }`. Each game carries `playing`, `playing24h`, `playing7d`, `ranks`, `updated`, `updates` (version times in the last 30 days), `series` ([ts, players]), `discord` (per invite with `series` [ts, members, online]), `videos7d`, `videos30d`, `newEntrant`, `watch`.
+`window.TRACKER_DATA = { generated, trackingSince, snapshotCount, has24h, has7d, sorts, creators, games: [...], families: {word: [ids]}, youtube: {searchedAt, suggestedChannels, creatorStats}, events: [...], videos: [...] }`. Each game also carries `families` (its format words, largest first) and `yt` (uploads48h, channels, views48h, topChannels) when YouTube search has run. Each game carries `playing`, `playing24h`, `playing7d`, `ranks`, `updated`, `updates` (version times in the last 30 days), `series` ([ts, players]), `discord` (per invite with `series` [ts, members, online]), `videos7d`, `videos30d`, `newEntrant`, `watch`.
 
 Change calculations use the latest snapshot at least 18 hours old (24h) or 6 days old (7d).
 
@@ -142,6 +156,8 @@ Change calculations use the latest snapshot at least 18 hours old (24h) or 6 day
 | `games[]` | Watchlist. `universeId`, `name`, `aliases` and `topics` (extra match terms for videos), `discord` (invites: `code`, `label`, optional `official: true`, optional `kind: "utility"` for notifier/bot servers) |
 | `creators[]` | YouTube `name` and `channelId` (`UC...`). Find an id from a channel page's `externalId` |
 | `ignoreTerms` | Cleaned game names too generic to match on (e.g. "the phone") |
+| `events[]` | Dated events the tracker can't see (an announced update), shown on the timeline: `universeId`, `date`, `label`, optional `expected: true`, `source` |
+| `families[]` | Optional hand-made families for formats without a shared word: `word`, `games` (universe ids) |
 
 To find the Discord servers competing for a game: look up the SERP for "[game] discord" (Ahrefs `serp-overview`), take the `discord.com/invite/{code}` URLs, and add them as invites.
 
@@ -162,10 +178,15 @@ To find the Discord servers competing for a game: look up the SERP for "[game] d
 - Video-to-game matching is text-based and imperfect. Big creators often don't name the game in titles.
 - No search-demand series yet; Ahrefs monthly volumes lag fresh topics by weeks.
 
-## 8. Roadmap
+## 8. Design references
+
+- Magic Patterns project with three explored directions (constellation map, influence flow, orbit view): https://www.magicpatterns.com/os/iKkpETnp5jvLymyi71MeM4. The dashboard implements the orbit view plus the influence flow.
+- FigJam board with the signal chain and the Steal An Egg constellation: https://www.figma.com/board/UvGfsvx2xpbQi0ucqAvclg
+
+## 9. Roadmap
 
 1. Add guide and news YouTube channels, and Discord invites for the top 10 games.
 2. Weekly Ahrefs pull: volume for "[game]", "[game] discord", "[game] codes", "[game] trello", and the top 10 results for "[game] discord" (which servers rank, and whether discord.com/servers appears).
 3. Lead/lag analysis per game: days from update, to creator coverage, to Discord growth.
 4. Weekly digest (Notion or email): breakouts, update-driven spikes, creator radar, Discord gaps, fading games.
-5. A relationships view: game families (Steal a Brainrot, Steal An Egg, Steal an Anime Pack), shared creators, shared developers, and how attention moves between them.
+5. Shared developers and shared Discord members as further observed links in the orbit.

@@ -15,11 +15,13 @@ Writes:
 Standard library only. Run: python3 tracker/collect.py
 """
 import json
+import os
 import re
 import sys
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -35,17 +37,17 @@ def log(*a):
     print(*a, file=sys.stderr)
 
 
-def get(url, as_json=True, retries=3):
+def get(url, as_json=True, retries=3, headers=None):
     last = None
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en"})
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en", **(headers or {})})
             with urllib.request.urlopen(req, timeout=25) as r:
                 body = r.read()
             return json.loads(body) if as_json else body
         except urllib.error.HTTPError as e:
             last = e
-            if e.code in (404, 401, 403):
+            if e.code in (400, 404, 401, 403):
                 break
             time.sleep(2 * (attempt + 1) + (5 if e.code == 429 else 0))
         except Exception as e:  # network hiccup
@@ -171,6 +173,94 @@ def tag_video(v, matchers, place_to_uid):
     return sorted(hits)
 
 
+# ---------- YouTube Data API (optional) ----------
+# Set YOUTUBE_API_KEY to enable. The key travels in the X-Goog-Api-Key header, never in a URL.
+# Quota: the free tier is 10,000 units a day. search.list costs 100 units, videos/channels.list 1.
+YT_API = "https://www.googleapis.com/youtube/v3/"
+YT_SEARCH_EVERY_H = 20      # run game searches at most about once a day
+YT_SEARCH_GAMES = 15        # top Top-Playing games searched, plus the watchlist
+
+
+def yt(path, **params):
+    key = os.environ.get("YOUTUBE_API_KEY")
+    if not key:
+        return None
+    q = urllib.parse.urlencode(params)
+    return get(f"{YT_API}{path}?{q}", headers={"X-Goog-Api-Key": key}, retries=2)
+
+
+def yt_search_games(cfg, sorts, games_meta, now, ts):
+    """For each top game, count YouTube uploads about it from any channel in the last 48 hours."""
+    state = load(DATA / "youtube_state.json", {})
+    last = state.get("lastSearch")
+    if last and (now - datetime.fromisoformat(last.replace("Z", "+00:00"))) < timedelta(hours=YT_SEARCH_EVERY_H):
+        return None
+    uids = [str(u) for u in sorts.get("top-playing-now", [])[:YT_SEARCH_GAMES]]
+    uids += [str(g["universeId"]) for g in cfg["games"] if str(g["universeId"]) not in uids]
+    after = (now - timedelta(hours=48)).isoformat().replace("+00:00", "Z")
+    results = {}
+    from_cfg = {str(g["universeId"]): g for g in cfg["games"]}
+    for uid in uids:
+        name = from_cfg.get(uid, {}).get("aliases", [None])[0] or clean_name(games_meta.get(uid, {}).get("name", "")) or ""
+        if not name:
+            continue
+        d = yt("search", part="snippet", type="video", q=f'"{name}" roblox', publishedAfter=after,
+               order="viewCount", maxResults=50, relevanceLanguage="en")
+        if d is None:
+            log("  ! YouTube search failed; stopping searches this run")
+            break
+        items = [i for i in d.get("items", []) if i.get("id", {}).get("videoId")]
+        results[uid] = {"q": name, "count": len(items), "estimate": d.get("pageInfo", {}).get("totalResults"),
+                        "videos": [[i["id"]["videoId"], i["snippet"]["channelId"], i["snippet"]["channelTitle"],
+                                    i["snippet"]["title"], i["snippet"]["publishedAt"]] for i in items]}
+        time.sleep(0.3)
+    if not results:
+        return None
+    # views for the found videos: 1 unit per 50
+    ids = list({v[0] for r in results.values() for v in r["videos"]})
+    views = {}
+    for i in range(0, len(ids), 50):
+        d = yt("videos", part="statistics", id=",".join(ids[i:i + 50])) or {}
+        for it in d.get("items", []):
+            views[it["id"]] = int(it["statistics"].get("viewCount", 0))
+    for r in results.values():
+        for v in r["videos"]:
+            v.append(views.get(v[0]))
+    with open(DATA / "youtube_search.jsonl", "a") as f:
+        f.write(json.dumps({"ts": ts, "games": results}, separators=(",", ":")) + "\n")
+    state["lastSearch"] = ts
+    (DATA / "youtube_state.json").write_text(json.dumps(state, indent=1))
+    return results
+
+
+def yt_enrich(videos, creators):
+    """Likes, comments and views for stored videos; subscriber counts for tracked creators."""
+    stats = {}
+    ids = [v["id"] for v in videos][:400]
+    for i in range(0, len(ids), 50):
+        d = yt("videos", part="statistics", id=",".join(ids[i:i + 50]))
+        if d is None:
+            return None
+        for it in d.get("items", []):
+            st = it.get("statistics", {})
+            stats[it["id"]] = {k: int(st[k]) for k in ("viewCount", "likeCount", "commentCount") if k in st}
+    for v in videos:
+        if v["id"] in stats:
+            v["stats"] = stats[v["id"]]
+    chans = {}
+    cids = [c["channelId"] for c in creators]
+    for i in range(0, len(cids), 50):
+        d = yt("channels", part="statistics", id=",".join(cids[i:i + 50])) or {}
+        for it in d.get("items", []):
+            st = it.get("statistics", {})
+            chans[it["id"]] = {"subscribers": int(st.get("subscriberCount", 0) or 0),
+                               "views": int(st.get("viewCount", 0) or 0), "videos": int(st.get("videoCount", 0) or 0)}
+    if chans:
+        (DATA / "creators.json").write_text(json.dumps(
+            {c["name"]: chans.get(c["channelId"]) for c in creators}, indent=1))
+    return len(stats)
+
+
 def main():
     cfg = json.loads((ROOT / "config.json").read_text())
     now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -231,6 +321,14 @@ def main():
     videos = sorted((v for v in store.values() if v["published"] >= cutoff),
                     key=lambda v: v["published"], reverse=True)
 
+    yt_note = "off (set YOUTUBE_API_KEY)"
+    if os.environ.get("YOUTUBE_API_KEY"):
+        log("YouTube Data API…")
+        n = yt_enrich(videos, cfg["creators"])
+        found = yt_search_games(cfg, sorts, games_meta, now, ts)
+        yt_note = f"stats for {n} videos" if n is not None else "API calls failed"
+        yt_note += f", searched {len(found)} games" if found else ", game search skipped (ran in the last day)"
+
     snapshot = {"ts": ts, "sorts": sorts, "games": snap_games, "discord": discord}
     (DATA / "snapshots").mkdir(parents=True, exist_ok=True)
     with open(DATA / "snapshots" / f"{now:%Y-%m}.jsonl", "a") as f:
@@ -241,7 +339,7 @@ def main():
     ok_discord = sum(1 for v in discord.values() if v)
     tagged = sum(1 for v in vids if v["games"])
     log(f"Done: {len(snap_games)} games, sorts={ {k: len(v) for k, v in sorts.items()} }, "
-        f"discord {ok_discord}/{len(discord)}, videos {len(vids)} ({tagged} matched to a game)")
+        f"discord {ok_discord}/{len(discord)}, videos {len(vids)} ({tagged} matched to a game), YouTube API: {yt_note}")
     if not snap_games:
         sys.exit("No Roblox data collected")
 

@@ -6,12 +6,22 @@ Writes:
   dist/roblox-trends.html    one self-contained file (dashboard + data inlined) to share or publish
 """
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 WINDOW_DAYS = 30
+# Words too generic to make two games "the same format"
+FAMILY_STOP = set("""the a an of and in to for into with my your rp game games simulator obby x vs
+one don't new your our but get every per kill up
+hyper realistic real super mega ultra ultimate best big little fun life upd beta""".split())
+
+
+def family_words(name):
+    from collect import clean_name  # same folder
+    return {w for w in clean_name(name).split() if w not in FAMILY_STOP and len(w) > 2 and not w.isdigit()}
 
 
 def parse(ts):
@@ -64,7 +74,7 @@ def main():
 
     vid_window = now - timedelta(days=WINDOW_DAYS)
     vids_out = [
-        {k: v[k] for k in ("id", "creator", "title", "published", "views", "games")}
+        {**{k: v[k] for k in ("id", "creator", "title", "published", "views", "games")}, "stats": v.get("stats")}
         for v in videos if parse(v["published"]) >= vid_window
     ]
     vids_by_game = {}
@@ -131,6 +141,58 @@ def main():
             "videos30d": len(gv),
         })
 
+    # Format families: games whose names share a word (a resemblance, not proof of influence)
+    fam = {}
+    for g in games:
+        for w in family_words(g["name"]):
+            fam.setdefault(w, []).append(g["id"])
+    for extra in cfg.get("families", []):  # hand-made families, e.g. a format without a shared word
+        fam.setdefault(extra["word"], [])
+        fam[extra["word"]] = sorted(set(fam[extra["word"]]) | {str(u) for u in extra["games"]})
+    families = {w: ids for w, ids in fam.items() if len(ids) >= 2}
+    for g in games:
+        g["families"] = sorted([w for w, ids in families.items() if g["id"] in ids],
+                               key=lambda w: -len(families[w]))
+
+    # YouTube Data API search results (optional; present once YOUTUBE_API_KEY is set)
+    yt_last = None
+    ytf = DATA / "youtube_search.jsonl"
+    if ytf.exists():
+        lines = [l for l in ytf.read_text().splitlines() if l.strip()]
+        if lines:
+            yt_last = json.loads(lines[-1])
+    tracked_names = {c["name"].lower() for c in cfg["creators"]}
+    tracked_ids = {c["channelId"] for c in cfg["creators"]}
+    chan_tot = {}
+    for g in games:
+        r = (yt_last or {}).get("games", {}).get(g["id"])
+        if not r:
+            g["yt"] = None
+            continue
+        per = {}
+        for vid, cid, ctitle, title, pub, *rest in r["videos"]:
+            views = rest[0] if rest else None
+            c = per.setdefault(cid, {"id": cid, "name": ctitle, "videos": 0, "views": 0})
+            c["videos"] += 1
+            c["views"] += views or 0
+            t = chan_tot.setdefault(cid, {"id": cid, "name": ctitle, "videos": 0, "views": 0, "games": set()})
+            t["videos"] += 1
+            t["views"] += views or 0
+            t["games"].add(g["id"])
+        top = sorted(per.values(), key=lambda c: -c["views"])
+        g["yt"] = {"uploads48h": r["count"], "estimate": r.get("estimate"), "channels": len(per),
+                   "views48h": sum(c["views"] for c in per.values()), "topChannels": top[:6], "query": r["q"]}
+    suggestions = sorted(
+        ({**c, "games": sorted(c["games"])} for c in chan_tot.values()
+         if c["id"] not in tracked_ids and c["name"].lower() not in tracked_names and (len(c["games"]) >= 2 or c["videos"] >= 3)),
+        key=lambda c: (-len(c["games"]), -c["views"]))[:25]
+    creator_stats = json.loads((DATA / "creators.json").read_text()) if (DATA / "creators.json").exists() else {}
+
+    events = []
+    for e in cfg.get("events", []):
+        events.append({"game": str(e["universeId"]), "date": e["date"], "label": e["label"],
+                       "expected": bool(e.get("expected")), "source": e.get("source")})
+
     out = {
         "generated": last["ts"],
         "trackingSince": snaps[0]["ts"],
@@ -140,6 +202,10 @@ def main():
         "sorts": cfg["sorts"],
         "creators": [c["name"] for c in cfg["creators"]],
         "games": games,
+        "families": families,
+        "youtube": {"searchedAt": yt_last["ts"] if yt_last else None, "suggestedChannels": suggestions,
+                    "creatorStats": creator_stats},
+        "events": events,
         "videos": vids_out,
     }
     js = "window.TRACKER_DATA = " + json.dumps(out, separators=(",", ":")) + ";\n"
