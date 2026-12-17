@@ -2,3 +2,5 @@ node_modules/
 dist/
 .DS_Store
 interview_prep/interview-coach-skill/
+__pycache__/
+*.pyc

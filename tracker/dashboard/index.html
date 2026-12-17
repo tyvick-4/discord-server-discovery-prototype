@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roblox trend tracker</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #e4e4e0;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;
+  --series-1-wash: rgba(37,125,224,.10);
+  --accent-soft: #eef5fd;
+  --good-text: #006c10;
+  --bad-text: #b42324;
+  --badge: #f0f0ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c; --grid: #2a2a2a;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --series-1: #338ced; --series-1-wash: rgba(51,140,237,.14); --accent-soft: #16263a;
+    --good-text: #3ec456; --bad-text: #f07a7b; --badge: #262626;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111111; --surface-1: #191919; --border: #2c2c2c; --grid: #2a2a2a;
+  --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --series-1: #338ced; --series-1-wash: rgba(51,140,237,.14); --accent-soft: #16263a;
+  --good-text: #3ec456; --bad-text: #f07a7b; --badge: #262626;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body.viz-root { background: var(--surface-0); color: var(--text-primary);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin: 0 0 4px; font-weight: 650; }
+h3 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
+.sub { color: var(--text-secondary); margin: 0; }
+.muted { color: var(--text-secondary); }
+section.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px 20px; margin-top: 18px; }
+.notice { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--accent-soft); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 18px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .note { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--text-primary); padding: 6px 12px; font: inherit; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); font-weight: 600; }
+input[type=search] { font: inherit; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); min-width: 200px; }
+label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--text-secondary); }
+.table-wrap { overflow-x: auto; }
+.table-wrap.tall { max-height: 560px; overflow-y: auto; border-top: 1px solid var(--grid); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-weight: 600; color: var(--text-secondary); font-size: 12.5px; position: sticky; top: 0; background: var(--surface-1); }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--text-primary); }
+td.num, th.num { text-align: right; }
+td.title { white-space: normal; min-width: 260px; }
+tbody tr.clickable { cursor: pointer; }
+tbody tr.clickable:hover, tbody tr.selected { background: var(--accent-soft); }
+.up { color: var(--good-text); } .down { color: var(--bad-text); }
+.badge { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--badge);
+  color: var(--text-secondary); margin-left: 6px; vertical-align: 1px; }
+.badge.strong { color: var(--text-primary); font-weight: 600; }
+.gamename { max-width: 250px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+.detail-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .axis text { fill: var(--text-secondary); font-size: 11px; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .area { fill: var(--series-1-wash); }
+.chart .dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
+.chart .ref { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .ref-label { fill: var(--text-secondary); font-size: 11px; }
+.chart .cross { stroke: var(--text-secondary); stroke-width: 1; }
+.tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 9px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; display: none; z-index: 5; }
+.empty { color: var(--text-secondary); padding: 18px 0; }
+.bars { display: grid; grid-template-columns: minmax(150px, 260px) 1fr; gap: 6px 12px; align-items: center; }
+.bars .blabel { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars .track { height: 18px; padding-right: 52px; }
+.bars .inner { position: relative; height: 16px; }
+.bars .bar { height: 16px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bars .bval { position: absolute; top: 0; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; padding-left: 6px; }
+details.table-view { margin-top: 10px; }
+details.table-view summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
+a { color: var(--series-1); }
+.vlist { list-style: none; padding: 0; margin: 0; }
+.vlist li { padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.vlist .meta { color: var(--text-secondary); font-size: 12.5px; }
+/* ---------- influence ---------- */
+.sky { --sky: #0c1222; --sky-2: #141c31; --sky-line: #2a3450; --sky-text: #e9edf7; --sky-muted: #95a0b8;
+  --k-game: #338ced; --k-discord: #e76624; --k-creator: #00a888;
+  background: var(--sky); color: var(--sky-text); border-radius: 12px; position: relative; overflow: hidden; }
+.sky svg text { fill: var(--sky-text); font-size: 11.5px; }
+.sky svg .muted-t { fill: var(--sky-muted); font-size: 11px; }
+.sky .ring { fill: none; stroke: var(--sky-line); stroke-width: 1; }
+.sky .star { fill: #ffffff; }
+.sky .edge { stroke: #6f7a96; stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+.sky .edge.obs { stroke-dasharray: none; stroke-width: 1.5; }
+.sky .edge.hl { stroke: var(--sky-text); }
+.sky .n-game { fill: var(--k-game); stroke: var(--sky); stroke-width: 2; cursor: pointer; }
+.sky .n-game.center { stroke: var(--sky-text); stroke-width: 2.5; cursor: default; }
+.sky .n-discord { fill: var(--k-discord); stroke: var(--sky); stroke-width: 2; }
+.sky .n-creator { fill: var(--k-creator); stroke: var(--sky); stroke-width: 2; }
+.sky .hit { fill: transparent; cursor: pointer; }
+.infl-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+@media (max-width: 900px) { .infl-grid { grid-template-columns: minmax(0, 1fr); } }
+.key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--text-secondary); margin-top: 8px; }
+.key i { display: inline-block; vertical-align: -1px; margin-right: 5px; }
+.key .dot { width: 10px; height: 10px; border-radius: 50%; }
+.key .dia { width: 9px; height: 9px; transform: rotate(45deg); }
+.key .dash { width: 18px; border-top: 2px dashed #8a93a8; vertical-align: 3px; }
+.key .solid { width: 18px; border-top: 2px solid #8a93a8; vertical-align: 3px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.chip { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 999px;
+  padding: 4px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--series-1); font-weight: 600; }
+.ringlist h4 { margin: 12px 0 4px; font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+.ringlist h4:first-child { margin-top: 0; }
+.ringlist ul { list-style: none; margin: 0; padding: 0; }
+.ringlist li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.ringlist li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ringlist a { color: var(--text-primary); text-decoration: none; }
+.ringlist a:hover { text-decoration: underline; }
+.lineage { margin-top: 6px; }
+.lineage .story { margin: 4px 0 8px; font-size: 15px; }
+.lineage .row-scroll { overflow-x: auto; }
+.tl text { font-size: 11px; }
+footer { color: var(--text-secondary); font-size: 12.5px; margin-top: 26px; }
+</style>
+</head>
+<body class="viz-root">
+<main>
+  <header>
+    <h1>Roblox trend tracker</h1>
+    <p class="sub" id="meta"></p>
+    <div class="notice" id="collecting" hidden></div>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Leaderboard</h2>
+    <p class="sub">Click a game to see what it orbits: related games, Discord servers, creators and its history.</p>
+    <div class="controls">
+      <div class="seg" id="sortSeg" role="group" aria-label="List"></div>
+      <input type="search" id="q" placeholder="Filter games" aria-label="Filter games">
+    </div>
+    <div class="table-wrap tall"><table id="board"></table></div>
+  </section>
+
+  <section class="card" id="influence">
+    <h2 id="inflTitle">Influence</h2>
+    <p class="sub">Games that share a format word with the selected game, the Discord servers competing for its searches, and the creators who covered it. Click any game to move it to the center.</p>
+    <div class="infl-grid">
+      <div>
+        <div class="sky chart" id="orbit"></div>
+        <div class="key">
+          <span><i class="dot" style="background:#338ced"></i>Game, size = live players</span>
+          <span><i class="dot" style="background:#e76624"></i>Discord server, size = members</span>
+          <span><i class="dia" style="background:#00a888"></i>Creator</span>
+          <span><i class="solid"></i>Observed</span>
+          <span><i class="dash"></i>Inferred from a shared name word</span>
+        </div>
+      </div>
+      <div class="ringlist" id="ringlist"></div>
+    </div>
+    <div class="lineage">
+      <h3 style="margin-top:22px">Launch order by format</h3>
+      <div class="chips" id="famChips"></div>
+      <p class="story" id="famStory"></p>
+      <div class="row-scroll"><div class="chart" id="famFlow"></div></div>
+      <p class="muted" style="font-size:12.5px;margin:4px 0 0">Ordered by each game's Roblox launch date; circle size is live players now. Sharing a name word is a resemblance, not proof that one game influenced another.</p>
+    </div>
+    <div style="margin-top:22px">
+      <h3>Timeline: updates, videos and events</h3>
+      <div class="chart" id="timeline"></div>
+    </div>
+  </section>
+
+  <section class="card" id="detail"></section>
+
+  <section class="card">
+    <h2>Creator radar</h2>
+    <p class="sub">Recent uploads from the tracked creators. Games are matched from titles, descriptions and Roblox game links.</p>
+    <div class="controls">
+      <label class="check"><input type="checkbox" id="onlyMatched" checked> Only videos that mention a tracked game</label>
+    </div>
+    <div class="table-wrap"><table id="videos"></table></div>
+    <div id="suggest"></div>
+  </section>
+
+  <footer>
+    Sources: Roblox explore and games APIs, YouTube channel RSS, Discord invite counts.
+    Player counts are live concurrent players at each collection time.
+  </footer>
+</main>
+<div class="tooltip" id="tip"></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.TRACKER_DATA;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SORT_NAMES = {"top-playing-now": "Top Playing", "top-trending": "Trending", "up-and-coming": "Up-and-Coming"};
+const now = new Date(D.generated);
+
+function compact(n) {
+  if (n == null) return "–";
+  const a = Math.abs(n);
+  if (a >= 1e9) return (n / 1e9).toFixed(a >= 1e10 ? 0 : 1) + "B";
+  if (a >= 1e6) return (n / 1e6).toFixed(a >= 1e7 ? 1 : 2) + "M";
+  if (a >= 1e4) return Math.round(n / 1e3) + "K";
+  return n.toLocaleString();
+}
+function full(n) { return n == null ? "–" : n.toLocaleString(); }
+function ago(iso) {
+  if (!iso) return "–";
+  const h = (now - new Date(iso)) / 36e5;
+  if (h < 1) return "just now";
+  if (h < 48) return Math.round(h) + "h ago";
+  const d = h / 24;
+  if (d < 60) return Math.round(d) + "d ago";
+  return Math.round(d / 30) + "mo ago";
+}
+function fmtDate(iso, withTime) {
+  const d = new Date(iso);
+  const opts = {month: "short", day: "numeric"};
+  if (withTime) Object.assign(opts, {hour: "numeric", minute: "2-digit"});
+  return d.toLocaleString(undefined, opts);
+}
+function pct(cur, prev) {
+  if (cur == null || prev == null || prev === 0) return null;
+  return (cur - prev) / prev * 100;
+}
+function deltaHtml(p) {
+  if (p == null) return '<span class="muted">–</span>';
+  const s = (p > 0 ? "▲ +" : p < 0 ? "▼ " : "") + p.toFixed(Math.abs(p) < 10 ? 1 : 0) + "%";
+  return `<span class="${p > 0 ? "up" : p < 0 ? "down" : ""}">${s}</span>`;
+}
+const discordTotal = (g) => {
+  let t = null;
+  for (const s of g.discord) { const last = s.series[s.series.length - 1]; if (last) t = (t || 0) + last[1]; }
+  return t;
+};
+const gById = Object.fromEntries(D.games.map(g => [g.id, g]));
+
+// ---------- header ----------
+$("#meta").textContent = `Last collected ${fmtDate(D.generated, true)} · tracking since ${fmtDate(D.trackingSince)} · ${D.snapshotCount} snapshot${D.snapshotCount === 1 ? "" : "s"}`;
+if (!D.has24h) {
+  const n = $("#collecting");
+  n.hidden = false;
+  n.textContent = "Still collecting: 24-hour changes appear once the tracker has a day of history, and 7-day changes after a week. Until then this shows the current snapshot, update times and creator videos.";
+}
+
+// ---------- tiles ----------
+const top = D.games.filter(g => g.ranks["top-playing-now"]);
+const totalPlaying = top.reduce((a, g) => a + (g.playing || 0), 0);
+const updated48 = top.filter(g => g.updated && (now - new Date(g.updated)) < 48 * 36e5).length;
+const week = D.videos.filter(v => (now - new Date(v.published)) < 7 * 864e5);
+const weekMatched = week.filter(v => v.games.length).length;
+const dTotal = D.games.reduce((a, g) => a + (discordTotal(g) || 0), 0);
+const dServers = D.games.reduce((a, g) => a + g.discord.filter(s => s.series.length).length, 0);
+$("#tiles").innerHTML = [
+  ["Players in Top Playing", compact(totalPlaying), `across ${top.length} games right now`],
+  ["Top Playing games updated in 48h", String(updated48), `of ${top.length}`],
+  ["Creator videos, last 7 days", String(week.length), `${weekMatched} mention a tracked game`],
+  ["Discord members tracked", compact(dTotal), `${dServers} servers`],
+].map(([l, v, n]) => `<div class="tile"><div class="label">${esc(l)}</div><div class="value">${esc(v)}</div><div class="note">${esc(n)}</div></div>`).join("");
+
+// ---------- leaderboard ----------
+const LISTS = [...D.sorts.map(s => [s, SORT_NAMES[s] || s]), ["watch", "Watchlist"], ["all", "All"]];
+let list = "top-playing-now", sortKey = null, sortDir = -1, selected = null;
+$("#sortSeg").innerHTML = LISTS.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === list}">${esc(n)}</button>`).join("");
+$("#sortSeg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  list = b.dataset.k; sortKey = null;
+  document.querySelectorAll("#sortSeg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderBoard();
+});
+$("#q").addEventListener("input", renderBoard);
+
+const COLS = [
+  {k: "rank", t: "#", num: true, v: g => g._rank},
+  {k: "name", t: "Game", v: g => g.name.toLowerCase(), html: g =>
+      `<span class="gamename" title="${esc(g.name)}">${esc(g.name)}</span>` +
+      (g.watch ? '<span class="badge strong">Watchlist</span>' : "") +
+      (g.newEntrant ? '<span class="badge strong">New</span>' : "")},
+  {k: "playing", t: "Players now", num: true, v: g => g.playing ?? -1, html: g => full(g.playing)},
+  {k: "d24", t: "24h", num: true, v: g => pct(g.playing, g.playing24h) ?? -1e9, html: g => deltaHtml(pct(g.playing, g.playing24h))},
+  {k: "d7", t: "7d", num: true, v: g => pct(g.playing, g.playing7d) ?? -1e9, html: g => deltaHtml(pct(g.playing, g.playing7d))},
+  {k: "trend", t: "Trending #", num: true, v: g => -(g.ranks["top-trending"] ?? 999), html: g => g.ranks["top-trending"] ?? '<span class="muted">–</span>'},
+  {k: "uac", t: "Rising #", num: true, v: g => -(g.ranks["up-and-coming"] ?? 999), html: g => g.ranks["up-and-coming"] ?? '<span class="muted">–</span>'},
+  {k: "updated", t: "Last update", v: g => g.updated || "", html: g => esc(ago(g.updated))},
+  {k: "yt", t: "YouTube 48h", num: true, v: g => g.yt ? g.yt.uploads48h : -1, html: g => g.yt ? `${g.yt.uploads48h}${g.yt.uploads48h >= 50 ? "+" : ""}` : '<span class="muted">–</span>'},
+  {k: "vids", t: "Videos 7d", num: true, v: g => g.videos7d, html: g => g.videos7d || '<span class="muted">0</span>'},
+  {k: "discord", t: "Discord members", num: true, v: g => discordTotal(g) ?? -1, html: g => discordTotal(g) == null ? '<span class="muted">–</span>' : full(discordTotal(g))},
+];
+
+function rows() {
+  const q = $("#q").value.trim().toLowerCase();
+  let r;
+  if (list === "watch") r = D.games.filter(g => g.watch);
+  else if (list === "all") r = D.games.slice().sort((a, b) => (b.playing || 0) - (a.playing || 0));
+  else r = D.games.filter(g => g.ranks[list]).sort((a, b) => a.ranks[list] - b.ranks[list]);
+  r.forEach((g, i) => g._rank = list in SORT_NAMES ? g.ranks[list] : i + 1);
+  if (q) r = r.filter(g => g.name.toLowerCase().includes(q) || (g.creator || "").toLowerCase().includes(q));
+  if (sortKey) {
+    const c = COLS.find(c => c.k === sortKey);
+    r.sort((a, b) => { const x = c.v(a), y = c.v(b); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+  }
+  return r;
+}
+function renderBoard() {
+  const r = rows();
+  const arrow = (k) => sortKey === k ? (sortDir > 0 ? " ↑" : " ↓") : "";
+  $("#board").innerHTML =
+    `<thead><tr>${COLS.map(c => `<th class="sortable ${c.num ? "num" : ""}" data-k="${c.k}" scope="col">${esc(c.t)}${arrow(c.k)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${r.map(g => `<tr class="clickable ${g.id === selected ? "selected" : ""}" data-id="${g.id}">${COLS.map(c =>
+      `<td class="${c.num ? "num" : ""}">${c.html ? c.html(g) : esc(c.v(g))}</td>`).join("")}</tr>`).join("") ||
+      `<tr><td colspan="${COLS.length}" class="empty">No games match.</td></tr>`}</tbody>`;
+}
+$("#board").addEventListener("click", e => {
+  const th = e.target.closest("th");
+  if (th) { const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : (k === "name" || k === "rank" ? 1 : -1); sortKey = k; renderBoard(); return; }
+  const tr = e.target.closest("tr[data-id]");
+  if (tr) selectGame(tr.dataset.id, "#influence");
+});
+
+// ---------- charts ----------
+const tip = $("#tip");
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let left = x + 14, topY = y - r.height - 10;
+  if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+  if (topY < 8) topY = y + 14;
+  tip.style.left = (left + window.scrollX) + "px"; tip.style.top = (topY + window.scrollY) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+function lineChart(el, pts, {markers = [], valueLabel = "Value"} = {}) {
+  el.innerHTML = "";
+  if (!pts.length) { el.innerHTML = '<div class="empty">No data yet.</div>'; return; }
+  const W = Math.max(320, el.clientWidth || 520), H = 220, m = {l: 52, r: 16, t: 22, b: 28};
+  const xs = pts.map(p => +new Date(p[0]));
+  let x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const mk = markers.map(t => +new Date(t)).filter(t => t >= x0 - 3 * 864e5);
+  x0 = Math.min(x0, ...mk); x1 = Math.max(x1, ...mk);
+  if (x1 - x0 < 36e5) { x0 -= 12 * 36e5; x1 += 12 * 36e5; }
+  const yMax = niceMax(Math.max(...pts.map(p => p[1])) * 1.05);
+  const X = t => m.l + (t - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => m.t + (1 - v / yMax) * (H - m.t - m.b);
+  const ticks = [0, .25, .5, .75, 1].map(f => f * yMax);
+  const xt = [x0, x0 + (x1 - x0) / 2, x1];
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${X(+new Date(p[0])).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const area = pts.length > 1 ? `${path}L${X(+new Date(pts[pts.length - 1][0])).toFixed(1)},${Y(0)}L${X(+new Date(pts[0][0])).toFixed(1)},${Y(0)}Z` : "";
+  const last = pts[pts.length - 1];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(valueLabel)} over time">`;
+  svg += `<g class="axis">${ticks.map(v => `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${compact(v)}</text>`).join("")}`;
+  svg += xt.map((t, i) => `<text x="${X(t)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === 2 ? "end" : "middle"}">${esc(fmtDate(new Date(t).toISOString(), x1 - x0 < 3 * 864e5))}</text>`).join("") + `</g>`;
+  mk.forEach((t, i) => {
+    svg += `<line class="ref" x1="${X(t)}" x2="${X(t)}" y1="${m.t - 6}" y2="${H - m.b}"/>`;
+    if (i === mk.length - 1) svg += `<text class="ref-label" x="${X(t) + 4}" y="${m.t - 9}">Update ${esc(fmtDate(new Date(t).toISOString()))}</text>`;
+  });
+  if (area) svg += `<path class="area" d="${area}"/>`;
+  if (pts.length > 1) svg += `<path class="line" d="${path}"/>`;
+  svg += `<circle class="dot" cx="${X(+new Date(last[0]))}" cy="${Y(last[1])}" r="4.5"/>`;
+  svg += `<line class="cross" id="x" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/>`;
+  svg += `<circle class="dot" id="hd" r="5" visibility="hidden"/>`;
+  svg += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>`;
+  svg += `</svg>`;
+  el.innerHTML = svg + (pts.length === 1 ? '<div class="muted" style="font-size:12.5px">One snapshot so far: the line fills in as the collector runs.</div>' : "");
+  const s = el.querySelector("svg"), cross = s.querySelector("#x"), hd = s.querySelector("#hd");
+  s.addEventListener("mousemove", e => {
+    const b = s.getBoundingClientRect(), px = (e.clientX - b.left) * W / b.width;
+    let best = pts[0], bd = Infinity;
+    for (const p of pts) { const d = Math.abs(X(+new Date(p[0])) - px); if (d < bd) { bd = d; best = p; } }
+    const cx = X(+new Date(best[0])), cy = Y(best[1]);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+    hd.setAttribute("cx", cx); hd.setAttribute("cy", cy); hd.setAttribute("visibility", "visible");
+    const nearMk = mk.find(t => Math.abs(X(t) - px) < 8);
+    showTip(`<div class="muted">${esc(fmtDate(best[0], true))}</div><b>${full(best[1])}</b> ${esc(valueLabel.toLowerCase())}` +
+      (nearMk ? `<div class="muted">Game update ${esc(fmtDate(new Date(nearMk).toISOString(), true))}</div>` : ""), e.clientX, e.clientY);
+  });
+  s.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); hd.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+function barList(el, items) {
+  const max = Math.max(1, ...items.map(i => i.value || 0));
+  el.innerHTML = `<div class="bars">${items.map((it, i) => `
+    <div class="blabel" title="${esc(it.label)}">${esc(it.label)}</div>
+    <div class="track" data-i="${i}">
+      <div class="inner"><div class="bar" style="width:${(it.value || 0) / max * 100}%"></div>
+      <span class="bval" style="left:${(it.value || 0) / max * 100}%">${compact(it.value)}</span></div>
+    </div>`).join("")}</div>`;
+  el.querySelectorAll(".track").forEach(t => {
+    t.addEventListener("mousemove", e => showTip(items[+t.dataset.i].tip, e.clientX, e.clientY));
+    t.addEventListener("mouseleave", hideTip);
+  });
+}
+
+// ---------- detail ----------
+function renderDetail() {
+  const g = gById[selected];
+  const el = $("#detail");
+  if (!g) { el.innerHTML = '<h2>Game detail</h2><p class="empty">Select a game in the leaderboard.</p>'; return; }
+  const robloxUrl = g.placeId ? `https://www.roblox.com/games/${g.placeId}` : null;
+  const servers = g.discord.filter(s => s.series.length).map(s => {
+    const l = s.series[s.series.length - 1];
+    const tags = [s.official ? "official?" : null, s.kind === "utility" ? "utility" : null].filter(Boolean);
+    return {label: s.label + (tags.length ? ` (${tags.join(", ")})` : ""), value: l[1],
+      tip: `<b>${esc(s.label)}</b><div>${full(l[1])} members · ${full(l[2])} online</div><div class="muted">discord.gg/${esc(s.code)}</div>`, s};
+  }).sort((a, b) => b.value - a.value);
+  const totalSeries = (() => {
+    const by = {};
+    for (const s of g.discord) for (const p of s.series) by[p[0]] = (by[p[0]] || 0) + p[1];
+    return Object.entries(by).sort();
+  })();
+  const vids = D.videos.filter(v => v.games.includes(g.id));
+  const meta = [g.creator && `by ${esc(g.creator)}`, g.created && `created ${esc(fmtDate(g.created))} ${new Date(g.created).getFullYear()}`,
+    g.visits != null && `${compact(g.visits)} visits`, g.favorites != null && `${compact(g.favorites)} favorites`].filter(Boolean).join(" · ");
+  el.innerHTML = `
+    <div class="detail-head">
+      <div><h2>${esc(g.name)}</h2><p class="sub">${meta}</p></div>
+      ${robloxUrl ? `<a href="${robloxUrl}" target="_blank" rel="noopener">Open on Roblox ↗</a>` : ""}
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="label">Players now</div><div class="value">${full(g.playing)}</div><div class="note">24h ${deltaHtml(pct(g.playing, g.playing24h))} · 7d ${deltaHtml(pct(g.playing, g.playing7d))}</div></div>
+      <div class="tile"><div class="label">Last game update</div><div class="value">${esc(ago(g.updated))}</div><div class="note">${g.updated ? esc(fmtDate(g.updated, true)) : ""}</div></div>
+      <div class="tile"><div class="label">Ranks</div><div class="value" style="font-size:18px;margin-top:6px">${D.sorts.map(s => `${esc(SORT_NAMES[s] || s)} ${g.ranks[s] ? "#" + g.ranks[s] : "–"}`).join("<br>")}</div></div>
+      <div class="tile"><div class="label">Creator videos</div><div class="value">${g.videos7d}</div><div class="note">last 7 days · ${g.videos30d} in 30 days</div></div>
+    </div>
+    <div class="grid2">
+      <div><h3>Live players</h3><div class="chart" id="cPlayers"></div>
+        <details class="table-view"><summary>Table view</summary><div class="table-wrap"><table>
+          <thead><tr><th>Collected</th><th class="num">Players</th></tr></thead>
+          <tbody>${g.series.slice().reverse().map(p => `<tr><td>${esc(fmtDate(p[0], true))}</td><td class="num">${full(p[1])}</td></tr>`).join("")}</tbody></table></div></details>
+      </div>
+      <div><h3>Discord members, all tracked servers</h3><div class="chart" id="cDiscord"></div></div>
+    </div>
+    <div style="margin-top:18px"><h3>Discord servers ranking for this game</h3><div id="bDiscord"></div>
+      ${servers.length ? `<details class="table-view"><summary>Table view</summary><div class="table-wrap"><table>
+        <thead><tr><th>Server</th><th>Invite</th><th class="num">Members</th><th class="num">Online</th></tr></thead>
+        <tbody>${servers.map(x => { const l = x.s.series[x.s.series.length - 1]; return `<tr><td>${esc(x.label)}</td><td>discord.gg/${esc(x.s.code)}</td><td class="num">${full(l[1])}</td><td class="num">${full(l[2])}</td></tr>`; }).join("")}</tbody></table></div></details>` : ""}
+    </div>
+    <div style="margin-top:18px"><h3>Creator videos mentioning this game</h3>
+      ${vids.length ? `<ul class="vlist">${vids.map(v => `<li><a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">${esc(v.title)}</a>
+        <div class="meta">${esc(v.creator)} · ${esc(fmtDate(v.published))} · ${compact(v.views)} views</div></li>`).join("")}</ul>`
+        : '<p class="empty">None of the tracked creators mentioned this game in the last 30 days. Add guide or news channels in config.json to widen coverage.</p>'}
+    </div>`;
+  lineChart($("#cPlayers"), g.series, {markers: g.updates, valueLabel: "Players"});
+  if (totalSeries.length) lineChart($("#cDiscord"), totalSeries, {valueLabel: "Members"});
+  else $("#cDiscord").innerHTML = '<p class="empty">No Discord invites configured for this game. Add them under "discord" in config.json.</p>';
+  if (servers.length) barList($("#bDiscord"), servers);
+  else $("#bDiscord").innerHTML = '<p class="empty">No servers tracked yet.</p>';
+}
+
+// ---------- influence ----------
+const short = (n, max = 26) => {
+  const c = String(n).replace(/[\[\(【][^\]\)】]*[\]\)】]/g, " ").replace(/[^\p{L}\p{N}\s'&!:.-]/gu, " ").replace(/\s+/g, " ").trim() || String(n);
+  return c.length > max ? c.slice(0, max - 1) + "…" : c;
+};
+const nodeR = (players, max) => 4 + 17 * Math.sqrt(Math.max(0, players || 0) / max);
+const maxPlayers = Math.max(1, ...D.games.map(g => g.playing || 0));
+let famPick = null;
+
+function selectGame(id, scrollTo) {
+  selected = id; famPick = null;
+  renderBoard(); renderInfluence(); renderDetail();
+  if (scrollTo) $(scrollTo).scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function orbitData(g) {
+  const fams = g.families || [];
+  const ring2 = new Map();
+  for (const w of fams) for (const id of D.families[w]) {
+    if (id === g.id || !gById[id]) continue;
+    if (!ring2.has(id)) ring2.set(id, {g: gById[id], words: []});
+    ring2.get(id).words.push(w);
+  }
+  const r2 = [...ring2.values()].sort((a, b) => (a.words[0] > b.words[0] ? 1 : a.words[0] < b.words[0] ? -1 : 0) || (b.g.playing || 0) - (a.g.playing || 0)).slice(0, 14);
+  const r2ids = new Set(r2.map(x => x.g.id));
+  const ring3 = new Map();
+  for (const p of r2) for (const w of p.g.families || []) {
+    if (fams.includes(w)) continue;
+    for (const id of D.families[w]) {
+      if (id === g.id || r2ids.has(id) || !gById[id] || ring3.has(id)) continue;
+      ring3.set(id, {g: gById[id], via: p.g, word: w});
+    }
+  }
+  const r3 = [...ring3.values()].sort((a, b) => (b.g.playing || 0) - (a.g.playing || 0)).slice(0, 8);
+  const servers = g.discord.filter(s => s.series.length).map(s => ({s, last: s.series[s.series.length - 1]}));
+  const creators = {};
+  for (const v of D.videos) if (v.games.includes(g.id)) (creators[v.creator] ||= []).push(v);
+  const ytTop = (g.yt ? g.yt.topChannels : []).filter(c => !creators[c.name]).slice(0, Math.max(0, 6 - Object.keys(creators).length));
+  return {r2, r3, servers, creators: Object.entries(creators), ytTop};
+}
+
+function renderOrbit(g, od) {
+  const el = $("#orbit");
+  const W = Math.max(320, el.clientWidth || 640), H = Math.min(Math.max(380, W * 0.9), 660);
+  const side = W < 520 ? 70 : 120;  // room for labels left and right of the outer ring
+  const cx = W / 2, cy = H / 2, R = Math.max(110, Math.min(W / 2 - side, H / 2 - 34));
+  const r1 = R * 0.3, r2 = R * 0.64, r3 = R * 0.95;
+  const maxMem = Math.max(1, ...od.servers.map(x => x.last[1]));
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Orbit view centered on ${esc(g.name)}">`;
+  for (let i = 0; i < 90; i++) svg += `<circle class="star" cx="${(rnd() * W).toFixed(1)}" cy="${(rnd() * H).toFixed(1)}" r="${(rnd() * 0.9 + 0.2).toFixed(2)}" opacity="${(rnd() * 0.35 + 0.08).toFixed(2)}"/>`;
+  [[r1, "Discord and creators"], [r2, "Same format word"], [r3, "Two steps away"]].forEach(([r, t]) => {
+    svg += `<circle class="ring" cx="${cx}" cy="${cy}" r="${r}"/><text class="muted-t" x="${cx}" y="${cy - r - 5}" text-anchor="middle">${t}</text>`;
+  });
+  const nodes = [], edges = [], labels = [];
+  const ring1 = [...od.servers.map(x => ({k: "discord", x})), ...od.creators.map(([name, vids]) => ({k: "creator", name, vids})),
+    ...od.ytTop.map(c => ({k: "creator", name: c.name, yt: c}))];
+  ring1.forEach((it, i) => {
+    const a = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / Math.max(ring1.length, 1);
+    const x = cx + r1 * Math.cos(a), y = cy + r1 * Math.sin(a);
+    edges.push(`<line class="edge obs" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`);
+    if (it.k === "discord") {
+      const s = it.x.s, l = it.x.last, r = 3 + 9 * Math.sqrt(l[1] / maxMem);
+      nodes.push(`<circle class="n-discord" cx="${x}" cy="${y}" r="${r}"/>`);
+      nodes.push(`<circle class="hit" cx="${x}" cy="${y}" r="${Math.max(r + 5, 11)}" data-tip="${esc(`<b>${esc(s.label)}</b><div>${full(l[1])} members · ${full(l[2])} online</div><div class="muted">discord.gg/${esc(s.code)}${s.official ? " · likely official" : ""}${s.kind === "utility" ? " · notifier/utility server" : ""}</div><div class="muted">Observed: tracked invite</div>`)}"/>`);
+      labels.push(`<text class="muted-t" x="${x + (Math.cos(a) >= 0 ? r + 4 : -r - 4)}" y="${y + 4}" text-anchor="${Math.cos(a) >= 0 ? "start" : "end"}">${compact(l[1])}${s.official ? " ✓" : ""}</text>`);
+    } else {
+      const d = 7;
+      nodes.push(`<rect class="n-creator" x="${x - d}" y="${y - d}" width="${2 * d}" height="${2 * d}" transform="rotate(45 ${x} ${y})"/>`);
+      const tipHtml = it.yt
+        ? `<b>${esc(it.name)}</b><div>${it.yt.videos} upload${it.yt.videos > 1 ? "s" : ""} in 48h · ${compact(it.yt.views)} views</div><div class="muted">Observed: YouTube search</div>`
+        : `<b>${esc(it.name)}</b><div>${it.vids.length} video${it.vids.length > 1 ? "s" : ""} mentioning this game</div><div class="muted">${esc(it.vids[0].title)}</div><div class="muted">Observed: tracked creator video</div>`;
+      nodes.push(`<circle class="hit" cx="${x}" cy="${y}" r="13" data-tip="${esc(tipHtml)}"/>`);
+      labels.push(`<text x="${x + (Math.cos(a) >= 0 ? 12 : -12)}" y="${y + 4}" text-anchor="${Math.cos(a) >= 0 ? "start" : "end"}">${esc(short(it.name, W < 520 ? 12 : 20))}</text>`);
+    }
+  });
+  const pos = {};
+  od.r2.forEach((it, i) => {
+    const a = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / od.r2.length + 0.18;
+    pos[it.g.id] = {x: cx + r2 * Math.cos(a), y: cy + r2 * Math.sin(a), a};
+  });
+  od.r3.forEach((it, i) => {
+    const pa = pos[it.via.id].a, sibs = od.r3.filter(o => o.via.id === it.via.id), k = sibs.indexOf(it);
+    const a = pa + (k - (sibs.length - 1) / 2) * 0.3;
+    pos[it.g.id] = {x: cx + r3 * Math.cos(a), y: cy + r3 * Math.sin(a), a};
+  });
+  const gameNode = (item, ring) => {
+    const p = pos[item.g.id], gg = item.g, r = nodeR(gg.playing, maxPlayers);
+    const from = ring === 2 ? {x: cx, y: cy} : pos[item.via.id];
+    edges.push(`<line class="edge" data-to="${gg.id}" x1="${from.x}" y1="${from.y}" x2="${p.x}" y2="${p.y}"/>`);
+    nodes.push(`<circle class="n-game" cx="${p.x}" cy="${p.y}" r="${r}"/>`);
+    const rel = ring === 2 ? `Shares “${esc(item.words.join("”, “"))}” with ${esc(short(g.name))}` : `Two steps: shares “${esc(item.word)}” with ${esc(short(item.via.name))}`;
+    nodes.push(`<circle class="hit" data-g="${gg.id}" cx="${p.x}" cy="${p.y}" r="${Math.max(r + 5, 11)}" data-tip="${esc(`<b>${esc(gg.name)}</b><div>${full(gg.playing)} live players</div><div class="muted">${rel}</div><div class="muted">Inferred · click to center</div>`)}"/>`);
+    const right = Math.cos(p.a) >= 0;
+    if (ring === 2 || W >= 520) labels.push(`<text x="${p.x + (right ? r + 5 : -r - 5)}" y="${p.y + 4}" text-anchor="${right ? "start" : "end"}"${ring === 3 ? ' class="muted-t"' : ""}>${esc(short(gg.name, W < 520 ? 13 : ring === 3 ? 18 : 22))}</text>`);
+  };
+  od.r2.forEach(it => gameNode(it, 2));
+  od.r3.forEach(it => gameNode(it, 3));
+  const rc = Math.max(nodeR(g.playing, maxPlayers), 14);
+  nodes.push(`<circle class="n-game center" cx="${cx}" cy="${cy}" r="${rc}"/>`);
+  labels.push(`<text x="${cx}" y="${cy + rc + 15}" text-anchor="middle" font-weight="600">${esc(short(g.name, 28))}</text><text class="muted-t" x="${cx}" y="${cy + rc + 29}" text-anchor="middle">${compact(g.playing)} players</text>`);
+  svg += edges.join("") + nodes.join("") + labels.join("");
+  if (!od.r2.length && !ring1.length) svg += `<text class="muted-t" x="${cx}" y="${cy + rc + 50}" text-anchor="middle">No format family, Discord servers or creator videos tracked for this game yet.</text>`;
+  svg += "</svg>";
+  el.innerHTML = svg;
+  el.querySelectorAll(".hit").forEach(h => {
+    h.addEventListener("mousemove", e => showTip(h.dataset.tip, e.clientX, e.clientY));
+    h.addEventListener("mouseleave", hideTip);
+    if (h.dataset.g) h.addEventListener("click", () => { hideTip(); selectGame(h.dataset.g); });
+  });
+}
+
+function renderRingList(g, od) {
+  const li = (name, val, id) => `<li><span>${id ? `<a href="#" data-g="${id}">${esc(name)}</a>` : esc(name)}</span><span class="muted">${val}</span></li>`;
+  let h = "";
+  if (od.servers.length) {
+    const tot = od.servers.reduce((a, x) => a + x.last[1], 0);
+    h += `<h4>Discord servers · ${compact(tot)} members across ${od.servers.length}</h4><ul>${od.servers.slice().sort((a, b) => b.last[1] - a.last[1]).map(x =>
+      li(x.s.label + (x.s.official ? " ✓" : ""), compact(x.last[1]))).join("")}</ul>`;
+  }
+  if (g.yt) h += `<h4>YouTube, last 48 hours · observed</h4><p style="font-size:13px;margin:2px 0 4px">${g.yt.uploads48h}${g.yt.uploads48h >= 50 ? "+" : ""} uploads from ${g.yt.channels} channels · ${compact(g.yt.views48h)} views</p>` +
+    (g.yt.topChannels.length ? `<ul>${g.yt.topChannels.slice(0, 5).map(c => li(c.name + (c.videos > 1 ? ` · ${c.videos} videos` : ""), compact(c.views) + " views")).join("")}</ul>` : "");
+  h += `<h4>Tracked creators who covered it · observed</h4>` + (od.creators.length ? `<ul>${od.creators.map(([n, v]) => li(n, v.length + " video" + (v.length > 1 ? "s" : ""))).join("")}</ul>` :
+    `<p class="muted" style="font-size:13px;margin:2px 0">None of the ${D.creators.length} tracked creators in the last 30 days.</p>`);
+  if (od.r2.length) h += `<h4>Same format word · inferred</h4><ul>${od.r2.map(x => li(short(x.g.name, 30) + " · " + x.words.join(", "), compact(x.g.playing), x.g.id)).join("")}</ul>`;
+  if (od.r3.length) h += `<h4>Two steps away · inferred</h4><ul>${od.r3.map(x => li(short(x.g.name, 30) + " · " + x.word, compact(x.g.playing), x.g.id)).join("")}</ul>`;
+  $("#ringlist").innerHTML = h;
+}
+
+function monthsBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / (30.44 * 864e5)); }
+function fmtMonth(iso) { return new Date(iso).toLocaleString(undefined, {month: "short", year: "numeric"}); }
+
+function renderFamily(g) {
+  const fams = g.families || [];
+  if (!fams.length) {
+    $("#famChips").innerHTML = ""; $("#famFlow").innerHTML = "";
+    $("#famStory").textContent = "This game doesn't share a format word with another tracked game.";
+    return;
+  }
+  if (!famPick || !fams.includes(famPick)) famPick = fams[0];
+  $("#famChips").innerHTML = fams.map(w => `<button type="button" class="chip" data-w="${esc(w)}" aria-pressed="${w === famPick}">“${esc(w)}” · ${D.families[w].length}</button>`).join("");
+  const members = D.families[famPick].map(id => gById[id]).filter(x => x && x.created).sort((a, b) => a.created.localeCompare(b.created));
+  const first = members[0], recent = members.filter(m => (now - new Date(m.created)) < 60 * 864e5).length;
+  const top = members.reduce((a, b) => (b.playing || 0) > (a.playing || 0) ? b : a, members[0]);
+  let story = `${members.length} tracked games share “${famPick}”. ${short(first.name, 40)} launched first (${fmtMonth(first.created)}).`;
+  if (g.id !== first.id) {
+    const ratio = (g.playing || 0) / Math.max(1, first.playing || 1);
+    story += ` ${short(g.name, 40)} followed ${(mo => mo === 1 ? "1 month" : mo < 1 ? "within a month" : mo + " months")(monthsBetween(first.created, g.created))} later and now has ${ratio >= 1 ? ratio.toFixed(ratio >= 10 ? 0 : 1) + "× its players" : Math.round(ratio * 100) + "% of its players"}.`;
+  }
+  if (top.id !== g.id && top.id !== first.id) story += ` The biggest right now is ${short(top.name, 40)}.`;
+  if (recent >= 2) story += ` ${recent} of ${members.length} launched in the last 60 days.`;
+  $("#famStory").textContent = story;
+
+  const el = $("#famFlow");
+  const n = members.length, W = Math.max(el.parentElement.clientWidth || 700, n * 124), H = 150;
+  const pad = 70, step = (W - 2 * pad) / Math.max(n - 1, 1), y = 62;
+  const xs = members.map((m, i) => n === 1 ? W / 2 : pad + i * step);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px" role="img" aria-label="Launch order of games sharing ${esc(famPick)}">`;
+  svg += `<line class="gridline" x1="${xs[0]}" x2="${xs[n - 1]}" y1="${y}" y2="${y}" stroke-dasharray="4 4"/>`;
+  members.forEach((m, i) => {
+    const r = nodeR(m.playing, maxPlayers), isC = m.id === g.id;
+    svg += `<circle class="dot" cx="${xs[i]}" cy="${y}" r="${r}" ${isC ? 'style="stroke:var(--text-primary);stroke-width:2.5"' : ""}/>`;
+    svg += `<circle class="fhit" data-g="${m.id}" cx="${xs[i]}" cy="${y}" r="${Math.max(r + 6, 14)}" fill="transparent" style="cursor:${isC ? "default" : "pointer"}"/>`;
+    svg += `<text x="${xs[i]}" y="${y - r - 8}" text-anchor="middle" style="fill:var(--text-secondary);font-size:11px">${esc(fmtMonth(m.created))}</text>`;
+    svg += `<text x="${xs[i]}" y="${y + 40}" text-anchor="middle" style="fill:var(--text-primary);font-size:12px;${isC ? "font-weight:650" : ""}">${esc(short(m.name, 17))}</text>`;
+    svg += `<text x="${xs[i]}" y="${y + 55}" text-anchor="middle" style="fill:var(--text-secondary);font-size:11px">${compact(m.playing)} now</text>`;
+  });
+  svg += "</svg>";
+  el.innerHTML = svg;
+  el.querySelectorAll(".fhit").forEach(h => {
+    const m = gById[h.dataset.g];
+    h.addEventListener("mousemove", e => showTip(`<b>${esc(m.name)}</b><div>${full(m.playing)} live players</div><div class="muted">Launched ${esc(fmtDate(m.created))} ${new Date(m.created).getFullYear()} by ${esc(m.creator || "?")}</div>`, e.clientX, e.clientY));
+    h.addEventListener("mouseleave", hideTip);
+    if (m.id !== g.id) h.addEventListener("click", () => { hideTip(); selectGame(m.id); });
+  });
+}
+
+function renderTimeline(g) {
+  const el = $("#timeline");
+  const items = [];
+  (g.updates || []).forEach(u => items.push({t: u, kind: "update", tip: `<b>Game update published</b><div class="muted">${esc(fmtDate(u, true))} · observed by the tracker</div>`}));
+  D.events.filter(e => e.game === g.id).forEach(e => items.push({t: e.date, kind: e.expected ? "expected" : "event", tip: `<b>${esc(e.label)}</b><div class="muted">${esc(fmtDate(e.date, true))}${e.expected ? " · expected" : ""}${e.source ? " · " + esc(e.source) : ""}</div>`}));
+  D.videos.filter(v => v.games.includes(g.id)).forEach(v => items.push({t: v.published, kind: "video", tip: `<b>${esc(v.creator)}</b><div>${esc(v.title)}</div><div class="muted">${esc(fmtDate(v.published))} · ${compact(v.views)} views</div>`}));
+  const t0 = +now - 30 * 864e5, t1 = +now + 10 * 864e5;
+  const vis = items.filter(i => +new Date(i.t) >= t0 && +new Date(i.t) <= t1);
+  if (!vis.length) { el.innerHTML = '<p class="empty">No updates, videos or events for this game in the last 30 days.</p>'; return; }
+  const W = Math.max(320, el.clientWidth || 700), H = 104, m = 24;
+  const X = t => m + (t - t0) / (t1 - t0) * (W - 2 * m);
+  const lanes = {update: 34, event: 34, expected: 34, video: 66};
+  let svg = `<svg class="tl" viewBox="0 0 ${W} ${H}" role="img" aria-label="Timeline for ${esc(g.name)}">`;
+  svg += `<text x="${m}" y="14" style="fill:var(--text-secondary)">Updates and events</text><text x="${m}" y="${lanes.video - 14}" style="fill:var(--text-secondary)" dy="0">Creator videos</text>`;
+  [lanes.update, lanes.video].forEach(y => svg += `<line class="gridline" x1="${m}" x2="${W - m}" y1="${y}" y2="${y}"/>`);
+  svg += `<line class="ref" x1="${X(+now)}" x2="${X(+now)}" y1="20" y2="${H - 20}"/><text x="${X(+now) + 4}" y="${lanes.update - 10}" style="fill:var(--text-secondary)">Today</text>`;
+  (W < 520 ? [t0, +now + 10 * 864e5] : [t0, t0 + 10 * 864e5, t0 + 20 * 864e5, +now + 10 * 864e5]).forEach((t, i) => svg += `<text x="${X(t)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : t > +now ? "end" : "middle"}" style="fill:var(--text-secondary)">${esc(fmtDate(new Date(t).toISOString()))}</text>`);
+  vis.forEach((it, i) => {
+    const x = X(+new Date(it.t)), y = lanes[it.kind];
+    if (it.kind === "video") svg += `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x} ${y})" fill="#00a888" stroke="var(--surface-1)" stroke-width="2"/>`;
+    else if (it.kind === "expected") svg += `<circle cx="${x}" cy="${y}" r="5.5" fill="var(--surface-1)" stroke="var(--series-1)" stroke-width="2" stroke-dasharray="3 2"/>`;
+    else svg += `<circle cx="${x}" cy="${y}" r="5.5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
+    svg += `<circle class="thit" data-i="${i}" cx="${x}" cy="${y}" r="12" fill="transparent"/>`;
+  });
+  svg += "</svg>";
+  el.innerHTML = svg + `<div class="key" style="margin-top:2px"><span><i class="dot" style="background:var(--series-1)"></i>Update or event</span><span><i class="dot" style="border:2px dashed var(--series-1)"></i>Expected</span><span><i class="dia" style="background:#00a888"></i>Creator video</span></div>`;
+  el.querySelectorAll(".thit").forEach(h => {
+    h.addEventListener("mousemove", e => showTip(vis[+h.dataset.i].tip, e.clientX, e.clientY));
+    h.addEventListener("mouseleave", hideTip);
+  });
+}
+
+function renderInfluence() {
+  const g = gById[selected];
+  if (!g) return;
+  $("#inflTitle").textContent = `Influence: ${g.name}`;
+  const od = orbitData(g);
+  renderOrbit(g, od); renderRingList(g, od); renderFamily(g); renderTimeline(g);
+}
+$("#famChips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { famPick = b.dataset.w; renderFamily(gById[selected]); } });
+$("#ringlist").addEventListener("click", e => { const a = e.target.closest("a[data-g]"); if (a) { e.preventDefault(); selectGame(a.dataset.g); } });
+
+// ---------- videos ----------
+function renderVideos() {
+  const only = $("#onlyMatched").checked;
+  const v = D.videos.filter(x => !only || x.games.length);
+  $("#videos").innerHTML = `<thead><tr><th>Published</th><th>Creator</th><th>Title</th><th class="num">Views</th><th>Games mentioned</th></tr></thead>
+    <tbody>${v.map(x => `<tr><td>${esc(fmtDate(x.published))}</td><td>${esc(x.creator)}</td>
+      <td class="title"><a href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">${esc(x.title)}</a></td>
+      <td class="num">${compact(x.views)}</td>
+      <td>${x.games.map(id => gById[id] ? `<a href="#" data-g="${id}">${esc(gById[id].name)}</a>` : "").filter(Boolean).join(", ") || '<span class="muted">–</span>'}</td></tr>`).join("") ||
+      '<tr><td colspan="5" class="empty">No videos.</td></tr>'}</tbody>`;
+}
+$("#onlyMatched").addEventListener("change", renderVideos);
+function renderSuggest() {
+  const y = D.youtube || {}, list = y.suggestedChannels || [];
+  if (!y.searchedAt) { $("#suggest").innerHTML = '<p class="muted" style="font-size:13px;margin-top:12px">Add a YouTube Data API key (YOUTUBE_API_KEY) to count uploads about each game from every channel and to suggest channels worth tracking.</p>'; return; }
+  $("#suggest").innerHTML = `<h3 style="margin-top:20px">Channels to consider tracking</h3>
+    <p class="sub" style="margin-bottom:8px">Channels that uploaded about several top games, or several times about one, in the 48 hours before ${esc(fmtDate(y.searchedAt, true))}. Add the ones you want to creators in config.json.</p>
+    <div class="table-wrap"><table><thead><tr><th>Channel</th><th class="num">Uploads</th><th class="num">Views</th><th>Games</th><th>Channel ID</th></tr></thead><tbody>${
+      list.map(c => `<tr><td><a href="https://www.youtube.com/channel/${esc(c.id)}" target="_blank" rel="noopener">${esc(c.name)}</a></td><td class="num">${c.videos}</td><td class="num">${compact(c.views)}</td>
+        <td class="title">${c.games.map(id => gById[id] ? esc(short(gById[id].name, 24)) : "").filter(Boolean).join(", ")}</td><td class="muted">${esc(c.id)}</td></tr>`).join("") ||
+      '<tr><td colspan="5" class="empty">No repeat channels in the last search.</td></tr>'}</tbody></table></div>`;
+}
+$("#videos").addEventListener("click", e => {
+  const a = e.target.closest("a[data-g]"); if (!a) return;
+  e.preventDefault(); selectGame(a.dataset.g, "#influence");
+});
+
+selected = (D.games.find(g => g.watch && g.discord.length) || D.games[0] || {}).id;
+renderBoard(); renderInfluence(); renderDetail(); renderVideos(); renderSuggest();
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { renderInfluence(); renderDetail(); }, 150); });
+})();
+</script>
+</body>
+</html>

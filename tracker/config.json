@@ -1,0 +1,46 @@
+{
+  "_readme": "Watchlist for the Roblox trend tracker. Games in Roblox's Top Playing / Trending / Up-and-Coming lists are tracked automatically; add a game here to give it aliases, topic keywords or Discord invites. Discord invites are the code after discord.gg/ or discord.com/invite/. Set official to true only for the server the developer links from the game page.",
+  "ignoreTerms": ["the phone", "animal hospital"],
+  "sorts": ["top-playing-now", "top-trending", "up-and-coming"],
+  "games": [
+    {
+      "universeId": 10563114921,
+      "name": "Steal An Egg",
+      "aliases": ["steal an egg"],
+      "topics": ["gingerbread dragon", "krampus", "candy cane mutation", "christmas world"],
+      "discord": [
+        {"code": "eggs", "label": "Steal an Egg (/eggs)"},
+        {"code": "stealaegg", "label": "Steal An Egg (/stealaegg)"},
+        {"code": "andcollectrarepets", "label": "Official Community (matches the creator group name)", "official": true},
+        {"code": "robloxstealanegg", "label": "Steal An Egg | Roblox (/robloxstealanegg)"},
+        {"code": "steal-an-egg", "label": "Steal An Egg | Roblox (/steal-an-egg)"},
+        {"code": "eggnotify", "label": "Notifier server (/eggnotify)", "kind": "utility"},
+        {"code": "eggnotifier", "label": "Egg Notifier server (/eggnotifier)", "kind": "utility"}
+      ]
+    },
+    {
+      "universeId": 10774764208,
+      "name": "Anime Pixel Legends",
+      "aliases": ["anime pixel legends", "pixel legends"],
+      "topics": [],
+      "discord": []
+    }
+  ],
+  "_events_readme": "Dated events the tracker can't see by itself, shown on the influence timeline. expected: true for announced, not yet shipped.",
+  "events": [
+    {"universeId": 10563114921, "date": "2026-12-12T15:00:00Z", "label": "Update 17 \"Wrath of Krampus\": Christmas World, Gingerbread Dragon pet", "source": "stealegg.com/en/updates/wrath-of-krampus"},
+    {"universeId": 10563114921, "date": "2026-12-19T15:00:00Z", "label": "Update 17 Part 2: Krampus Castle", "expected": true, "source": "stealegg.com/en/updates/wrath-of-krampus"}
+  ],
+  "creators": [
+    {"name": "KreekCraft", "channelId": "UCxsk7hqE_CwZWGEJEkGanbA"},
+    {"name": "Flamingo", "channelId": "UCm-X6o81nRsXQTmqpyArkBQ"},
+    {"name": "LankyBox", "channelId": "UCSf0s2ogUVYpJPuzW1zpAOg"},
+    {"name": "TanqR", "channelId": "UCquKkmifC6eDU-bbKxqjJgw"},
+    {"name": "Sketch", "channelId": "UC04ewwTHjn4hCU40Tj2QneQ"},
+    {"name": "Thinknoodles", "channelId": "UChd1FPXykD4pust3ljzq6hQ"},
+    {"name": "AshDubh", "channelId": "UCLy5ZP0CbToEJyY-Pyl49Gg"},
+    {"name": "DenisDaily", "channelId": "UCOaMOXfe8EWH1GJyhqhXrAA"},
+    {"name": "InquisitorMaster", "channelId": "UCS7b93ZwoL1xt2hR7a7l2mg"},
+    {"name": "Bloxiverse", "channelId": "UCLu88wDEd_roFllXg8-JNUw"}
+  ]
+}
